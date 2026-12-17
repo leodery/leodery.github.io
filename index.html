@@ -575,6 +575,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .ym-events figure{margin:0}.ym-events img,.ym-events video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#10151b;border-radius:10px}
 .ym-events figcaption{font-weight:600;margin-top:10px;line-height:1.6}
 @media(max-width:760px){.ym-events{grid-template-columns:1fr}}
+ 
+.project-shot{display:block;width:100%;max-width:1050px;min-width:0;margin:22px auto;padding:0;background:none;border:0;color:var(--preview-accent);cursor:zoom-in;text-align:left}
+.project-shot img{display:block;width:100%;height:auto;object-fit:contain;box-shadow:0 12px 32px #163e4614,0 0 0 1px #98723a42;transition:transform .35s,box-shadow .35s}
+.project-shot span{display:flex;justify-content:space-between;padding-top:13px;font-size:14px;line-height:1.6;letter-spacing:.06em}
+.project-shot b{font-weight:400}
+.work-stage .work-copy h3{font-size:clamp(26px,3vw,47px);text-wrap:pretty}
+.work-stage .work-copy p{font-size:clamp(15px,1.15vw,19px)}
+.work-pinned .project-shot img{max-height:54svh}
+.work-pinned .work-progress{margin-right:120px;min-height:44px;margin-bottom:0}
+.turns{display:none}
+.work-pinned .turns{display:flex;justify-self:end;margin-top:-44px;gap:8px;z-index:2}
+.turns button{width:46px;height:44px;border:1px solid var(--frame-gold);color:var(--preview-accent);background:transparent;font-size:22px;cursor:pointer}
+.turns button:disabled{opacity:.35}
+.turns button:enabled:hover{background:var(--preview-accent);color:white}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.project-shot:hover img{transform:translateY(-5px);box-shadow:0 18px 38px #163e4630}}
+@media(max-width:767px){.work-stage .project-shot{margin:0}.work-pinned .project-shot img{max-height:33svh}.work-scene .project-shot{grid-row:1}.project-shot span{font-size:12px}.work-stage .work-copy h3{font-size:23px}}
+@media(max-height:590px){.work-pinned .work-scene{grid-template-columns:1fr 1fr}.work-pinned .work-copy p{display:none}.work-pinned .project-shot{grid-row:auto;margin:0}}
 </style>
 </head>
 <body>
@@ -775,7 +792,7 @@ const secHead=(k,t,d)=>`<div class="sec-head reveal"><h2>${t}</h2>${d?`<p>${d}</
 const tagRow=(arr,cls="")=>`<div class="tags">${arr.map(t=>`<span class="tag ${cls}">${L(t)}</span>`).join("")}</div>`;
 
 function projectCard(p,i){
-  return `<div class="entry reveal">
+  return `<div class="entry reveal">${preview(p)}
     <div class="meta-row"><span class="t">${L(p.type)}</span><span>${p.year}${p.status ? ` · ${L(p.status)}` : ""}</span></div>
     <h3>${L(p.title)}</h3>
     <p class="desc">${L(p.summary)}</p>
@@ -867,27 +884,14 @@ function educationBlock(){
 /* =========================================================
    5. 页面
    ========================================================= */
-function scrollWorkScene(project, index) {
-  const steps = [
-    null,
-    {zh:["自测与解析","筛选待复习题","直达 B 站对应分 P"],en:["Practice & explanation","Find questions to review","Jump to the exact Bilibili lesson"]},
-    {zh:["提交错题","查看错因","进入同类题练习"],en:["Submit a question","Review the error","Try a similar question"]},
-    {zh:["导入聊天记录","整理对话","生成摘要"],en:["Import chat history","Organize conversations","Generate a summary"]}
-  ][index] || project.steps;
-  return `<article class="work-scene">
-    <div class="work-copy">
-      <span class="work-caption">${L(project.type)}</span>
-      <h3>${L(project.title)}</h3>
-      <p>${L(project.summary)}</p>
-      <a class="btn" href="#/projects/${project.slug}">${L({zh:"查看项目 ↗",en:"View project ↗"})}</a>
-    </div>
-    <div class="work-art">
-      ${steps ? `<small>${L({zh:"项目流程示意",en:"Workflow illustration"})}</small>${L(steps).map(step=>`<div class="work-node">${step}</div>`).join("")}` :
-         `<img src="photos/bohack-2026.jpg" width="1440" height="920" loading="lazy" alt="${L({zh:"BoHack 2026 天津青年黑客松现场合照",en:"BoHack 2026 group photo"})}">`}
-    </div>
-  </article>`;
+function preview(p){
+ const i=DATA.projects.indexOf(p),src='view'+i+'.webp';
+ const label=lang==='zh'?['方案确认','自测练习','知识地图 · 示例数据','社群情报台','开发者工作台','每月复盘','GitHub 项目说明','GitHub 使用指南','消费总览','个人工作台'][i]:['Consensus','Practice','Knowledge map · demo','Group dashboard','Developer workspace','Monthly review','GitHub README','GitHub guide','Spending overview','Workspace'][i];
+ return `<button type="button" class="project-shot" data-photo="${src}"><img src="${src}" loading="lazy" alt="${L(p.title)} · ${label}"><span>${label}<b>${lang==='zh'?'放大查看':'Enlarge'} ⤢</b></span></button>`
 }
-
+function scrollWorkScene(project,index){
+ return `<article class="work-scene"><div class="work-copy"><span class="work-caption">${L(project.type)}</span><h3>${index===1&&lang==="zh"?"Leo Learning OS<br>学习工作台":L(project.title)}</h3><p>${index===1&&lang==='zh'?'自测后看解析，标记掌握程度，再筛出需要重做的题。复习时可以按知识点查高数课程，也能检索中英文经济学术语。':L(project.summary)}</p><a class="btn" href="#/projects/${project.slug}">${lang==='zh'?'查看项目':'View project'} ↗</a></div>${preview(project)}</article>`
+}
 let workScrollCleanup;
 function bindWorkScroll() {
   workScrollCleanup?.();
@@ -899,6 +903,18 @@ function bindWorkScroll() {
   const preference = matchMedia("(prefers-reduced-motion: reduce)");
   let frame = 0;
   let active = -1;
+  const bar=document.createElement('div');
+  bar.className='turns';
+  bar.innerHTML=`<button aria-label="${lang==='zh'?'上一个作品':'Previous'}">←</button><button aria-label="${lang==='zh'?'下一个作品':'Next'}">→</button>`;
+  counter.after(bar);
+  function turn(delta){
+    const i=Math.max(0,Math.min(scenes.length-1,active+delta));
+    window.scrollTo({top:scrollY+track.getBoundingClientRect().top-72+(i+.5)*(track.offsetHeight-stage.offsetHeight)/scenes.length,behavior:'instant'});
+  }
+  bar.children[0].onclick=()=>turn(-1);bar.children[1].onclick=()=>turn(1);
+  let touch;
+  stage.addEventListener('touchstart',e=>touch=e.touches.length===1?e.touches[0]:null,{passive:true});
+  stage.addEventListener('touchend',e=>{if(!touch||preference.matches)return;const x=touch.clientX-e.changedTouches[0].clientX,y=touch.clientY-e.changedTouches[0].clientY;if(Math.abs(x)>55&&Math.abs(x)>Math.abs(y)*1.6)turn(Math.sign(x));},{passive:true});
   let animation;
   function paint() {
     frame = 0;
@@ -912,6 +928,7 @@ function bindWorkScroll() {
     active = next;
     scenes.forEach((scene, i) => { scene.hidden = next >= 0 && i !== next; });
     if (next < 0) return;
+    bar.children[0].disabled=!next;bar.children[1].disabled=next===scenes.length-1;
     counter.textContent = `${next+1} / ${scenes.length}`;
     animation = scenes[next].animate([
       {opacity:.12, transform:`translateY(${direction*76}px) scale(.92)`},
@@ -1048,7 +1065,7 @@ function pageProject(slug){
       <div class="kick">${L(p.type)}</div>
       <h1 class="pd-title">${L(p.title)}</h1>
       <p style="color:var(--tx-2);font-size:17px;max-width:740px">${L(p.summary)}</p>
-      ${tagRow(p.stack,"g")}
+      ${preview(p)}${tagRow(p.stack,"g")}
       <div class="info-bar">${p.info.map(i=>`<div><div class="k">${L(i.k)}</div><div class="v">${L(i.v)}</div></div>`).join("")}</div>
       ${p.repo ? `<div class="btns"><a class="btn primary" href="${p.repo}" target="_blank" rel="noopener">${t.visit} ↗</a></div>` : ""}
     </div>
